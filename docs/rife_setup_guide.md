@@ -67,11 +67,13 @@ To install TensorRT:
 
 EncodeGUI provides full model support across both RIFE backends:
 - **Vulkan / NCNN**: Scans `vs\plugins\models\` for downloaded model folders (e.g. `rife-v4.26`, `rife-v4.25`, `rife-v4.6`, `rife-v2.3`, etc.) and populates only installed models (or all 74 known models if none are detected yet).
-- **CUDA / HolyWu**: Always exposes all 36 official HolyWu `vs-rife` models (`v4.0`–`v4.26.heavy`, including `v4.25`, `v4.25.lite`, and `v4.25.heavy`) in the CUDA model dropdown, plus any extra custom `flownet_v*.pkl` weights found in `vs\vsrife\models\` or `vs\Lib\site-packages\vsrife\models\`.
+- **CUDA / HolyWu**: Always exposes all 36 official HolyWu `vs-rife` models (`v4.0`–`v4.26.heavy`, including `v4.25`, `v4.25.lite`, and `v4.25.heavy`) in the CUDA model dropdown, plus any extra custom `flownet_v*.pkl` weights found in `vs\vsrife\models\`, `vs\Lib\site-packages\vsrife\models\`, or `%LOCALAPPDATA%\EncodeGUI\rife_models\`.
 
 ### How to obtain models:
 - **On-Demand Auto-Download**:
-  EncodeGUI passes `auto_download=True`. Selecting any model such as `v4.25`, `v4.25.lite`, `v4.25.heavy`, or `v4.26` will automatically download the required weights on first encode if not already present locally.
+  EncodeGUI passes `auto_download=True`. Selecting any model such as `v4.25`, `v4.25.lite`, `v4.25.heavy`, or `v4.26` will automatically download the required weights on first encode if not already present locally. Auto-download uses Windows native `curl.exe` / PowerShell as a fallback when portable VapourSynth lacks Python's `_ssl` module, and stores weights in `%LOCALAPPDATA%\EncodeGUI\rife_models\` if `C:\Program Files\EncodeGUI\vs\vsrife\models\` is read-only without Administrator privileges.
+- **Manual Download**:
+  Download any `flownet_v*.pkl` file directly from [HolyWu/vs-rife model releases](https://github.com/HolyWu/vs-rife/releases/tag/model) and place it in either `C:\Program Files\EncodeGUI\vs\vsrife\models\` or `%LOCALAPPDATA%\EncodeGUI\rife_models\`.
 - **Bulk Pre-Download (All 36 Models)**:
   To download all available HolyWu models at once for offline use, run:
   ```cmd

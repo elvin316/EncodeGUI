@@ -202,6 +202,9 @@ void EncodeGUI::refreshRifeModels() {
     cudaSearchDirs << QDir::cleanPath(curDir + "/vs/Lib/site-packages/vsrife/models");
     cudaSearchDirs << QDir::cleanPath(appDir + "/vs/models");
     cudaSearchDirs << QDir::cleanPath(curDir + "/vs/models");
+    QString localAppData = qEnvironmentVariable("LOCALAPPDATA");
+    if (!localAppData.isEmpty())
+        cudaSearchDirs << QDir::cleanPath(localAppData + "/EncodeGUI/rife_models");
     cudaSearchDirs.removeDuplicates();
 
     QStringList detectedCudaModels;
@@ -212,7 +215,7 @@ void EncodeGUI::refreshRifeModels() {
             filters << QString("*.pkl");
             QFileInfoList files = cDir.entryInfoList(filters, QDir::Files);
             for (const QFileInfo &f : files) {
-                if (f.size() <= 0) continue;
+                if (f.size() <= 1024) continue;
                 QString fn = f.fileName();
                 QString mName;
                 if (fn.startsWith(QString("flownet_v"), Qt::CaseInsensitive)) {
