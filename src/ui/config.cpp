@@ -168,10 +168,10 @@ QStringList EncodeGUI::configureSubtitle(int stream, int index, QString containe
 		if (_ui->VideoEncDD->currentIndex() != 6) {
 			MediaConfig::setOverride();
 			#ifdef Q_OS_WINDOWS
-			MediaConfig::setInput(QDir::toNativeSeparators(TEMPPATH_WIN + QString("\\%1%2").arg(id).arg(container)));
+			MediaConfig::setInput(QDir::toNativeSeparators(TEMPPATH_WIN + QString("\\%1.mkv").arg(id)));
 			#endif
 			#ifdef Q_OS_DARWIN
-			MediaConfig::setInput(QDir::toNativeSeparators(TEMPPATH_DAR + QString("/%1%2").arg(id).arg(container)));
+			MediaConfig::setInput(QDir::toNativeSeparators(TEMPPATH_DAR + QString("/%1.mkv").arg(id)));
 			#endif
 
 			if (_ui->SubtitlesDD->currentIndex() != 2) {
@@ -476,57 +476,43 @@ QStringList EncodeGUI::configureArgs(QString input, int index, QString container
 			if (CHECKED(_ui->BFrames265GB))
 				MediaConfig::setBFrames(_ui->BFrame265Sldr->value());
 
-			#ifdef Q_OS_WINDOWS
-			if ((CHECKED(_ui->FastPass265CB) && _ui->EncodeMode265DD->currentIndex() == 2) || _ui->EncodeMode265DD->currentIndex() == 2 || 
-				CHECKED(_ui->HDRMetadataGB) || CHECKED(_ui->ColorsHDRGB) || CHECKED(_ui->Profile265GB) || CHECKED(_ui->DBVisionGB))
-				MediaConfig::setx265Params();
-			#endif
-			#ifdef Q_OS_DARWIN
-			if (_ui->EncodeMode265DD->currentIndex() == 2 || CHECKED(_ui->HDRMetadataGB) || CHECKED(_ui->ColorsHDRGB) || CHECKED(_ui->Profile265GB) || CHECKED(_ui->DBVisionGB))
-				MediaConfig::setx265Params();
-			#endif
+			bool hasX265Opt = false;
+			auto addParamColon = [&hasX265Opt]() {
+				if (hasX265Opt)
+					MediaConfig::setColin();
+				hasX265Opt = true;
+			};
 
 			#ifdef Q_OS_WINDOWS
 			if (CHECKED(_ui->FastPass265CB) && _ui->EncodeMode265DD->currentIndex() == 2) {
+				addParamColon();
 				MediaConfig::setFastPass();
-
-				if (CHECKED(_ui->Profile265GB) && _ui->Tier265DD->currentIndex() == 0 && (_ui->EncodeMode265DD->currentIndex() == 2 || CHECKED(_ui->ColorsHDRGB) || CHECKED(_ui->HDRMetadataGB)))
-					MediaConfig::setColin();
 			}
 			#endif
 			if (CHECKED(_ui->Profile265GB) && _ui->Tier265DD->currentIndex() == 0) {
+				addParamColon();
 				MediaConfig::setTier(0);
-
-				if (_ui->EncodeMode265DD->currentIndex() == 2 || CHECKED(_ui->ColorsHDRGB) || CHECKED(_ui->HDRMetadataGB))
-					MediaConfig::setColin();
 			}
 			if (_ui->EncodeMode265DD->currentIndex() == 2) {
+				addParamColon();
 				#ifdef Q_OS_WINDOWS
 				MediaConfig::setStatsFile(TEMPPATH_WIN);
 				#endif
 				#ifdef Q_OS_DARWIN
 				MediaConfig::setStatsFile(TEMPPATH_DAR);
 				#endif
-				
-				if (CHECKED(_ui->ColorsHDRGB) || CHECKED(_ui->HDRMetadataGB) || CHECKED(_ui->DBVisionGB))
-					MediaConfig::setColin();
 			}
 			if (CHECKED(_ui->HDRMetadataGB)) {
+				addParamColon();
 				MediaConfig::setHDR10Opt();
-				MediaConfig::setColin();
+				addParamColon();
 				MediaConfig::setMasterDisplay(_ui->MasterDisplayTxtBox->text());
-				MediaConfig::setColin();
+				addParamColon();
 				MediaConfig::setMaxCllFall(_ui->MaxCllNUD->value(), _ui->MaxFallNUD->value());
-				
-				if (CHECKED(_ui->ColorsHDRGB))
-					MediaConfig::setColin();
 
 				if (!_ui->DynamicHDRTxtBox->text().isEmpty()) {
-					MediaConfig::setColin();
+					addParamColon();
 					MediaConfig::setHDRPlus(_ui->DynamicHDRTxtBox->text());
-					
-					if (CHECKED(_ui->ColorsHDRGB))
-						MediaConfig::setColin();
 				}
 			}
 
@@ -536,27 +522,23 @@ QStringList EncodeGUI::configureArgs(QString input, int index, QString container
 				QString prim(_ui->ColorPrimariesDD->currentText().toLower());
 				QString range(_ui->ColorRangeDD->currentText().toLower());
 
+				addParamColon();
 				MediaConfig::setx265Colors(mat, tra, prim, range);
 			}
 
 			if (CHECKED(_ui->DBVisionGB)) {
-				MediaConfig::setColin();
+				addParamColon();
 				MediaConfig::setDBVisionRPU(_ui->RpuTxtBox->text());
-				MediaConfig::setColin();
+				addParamColon();
 				MediaConfig::setDBVisionProfile(_ui->DBProfileDD->currentText());
-				MediaConfig::setColin();
+				addParamColon();
 				MediaConfig::setBuffer((int)_ui->Bitrate265NUD->value());
 			}
 
-			#ifdef Q_OS_WINDOWS
-			if ((CHECKED(_ui->FastPass265CB) && _ui->EncodeMode265DD->currentIndex() == 2) || _ui->EncodeMode265DD->currentIndex() == 2 ||
-				CHECKED(_ui->HDRMetadataGB) || CHECKED(_ui->ColorsHDRGB) || CHECKED(_ui->Profile265GB) || CHECKED(_ui->DBVisionGB))
+			if (hasX265Opt) {
+				MediaConfig::setx265Params();
 				MediaConfig::setConcludeParams();
-			#endif
-			#ifdef Q_OS_DARWIN
-			if (_ui->EncodeMode265DD->currentIndex() == 2 || CHECKED(_ui->HDRMetadataGB) || CHECKED(_ui->ColorsHDRGB) || CHECKED(_ui->Profile265GB) || CHECKED(_ui->DBVisionGB))
-				MediaConfig::setConcludeParams();
-			#endif
+			}
 
 			MediaConfig::setAppleTag();
 		#ifdef Q_OS_WINDOWS
@@ -594,7 +576,7 @@ QStringList EncodeGUI::configureArgs(QString input, int index, QString container
 		if (CHECKED(_ui->ColorsGB)) {
 			QString mtrx(_ui->MatrixProResDD->currentText().toLower());
 			QString trans(_ui->TransferProResDD->currentText().toLower());
-			QString prims(_ui->TransferProResDD->currentText().toLower());
+			QString prims(_ui->PrimairesProResDD->currentText().toLower());
 
 			MediaConfig::setColorsProRes(mtrx, trans, prims);
 		}
@@ -732,7 +714,7 @@ QStringList EncodeGUI::configureArgs(QString input, int index, QString container
 				MediaConfig::setTransposeVideo(3);
 				break;
 			}
-			if (_ui->AngleDD->currentIndex() != 0 && CHECKED(_ui->FlipCB) || CHECKED(_ui->SharpenGB))
+			if (_ui->AngleDD->currentIndex() != 0 && (CHECKED(_ui->FlipCB) || CHECKED(_ui->SharpenGB)))
 				MediaConfig::setComma();
 			
 			if (CHECKED(_ui->FlipCB)) {

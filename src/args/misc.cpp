@@ -97,10 +97,10 @@ QString Argument::deinterlace() {
 /// <returns>String representation of the argument.</returns>
 QString Argument::statsFile(QString path) {
 	#ifdef Q_OS_WINDOWS
-	return(QString("pass=1:stats='%2\\x265.log'").arg(path));
+	return(QString("pass=1:stats='%1\\x265.log'").arg(path));
 	#endif
 	#ifdef Q_OS_DARWIN
-	return(QString("pass=1:stats='%2/x265.log'").arg(path));
+	return(QString("pass=1:stats='%1/x265.log'").arg(path));
 	#endif
 }
 
@@ -133,7 +133,12 @@ QString Argument::appleTag() {
 /// </summary>
 /// <returns>String representation of the argument.</returns>
 QString Argument::nullPath() {
+	#ifdef Q_OS_WINDOWS
 	return(QString("-f NULL nul"));
+	#endif
+	#ifdef Q_OS_DARWIN
+	return(QString("-f NULL /dev/null"));
+	#endif
 }
 
 /// <summary>

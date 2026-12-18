@@ -23,7 +23,9 @@
 /// Sets the VapourSynth plugins to use.
 /// </summary>
 QString VapourSynth::plugin(QString path) {
-	return(QString("core.std.LoadPlugin(\"%1\")\n").arg(path.replace(QString("\\"), QString("\\\\"))));
+	QString escaped = path;
+	escaped.replace(QString("\\"), QString("\\\\")).replace(QString("\""), QString("\\\""));
+	return(QString("core.std.LoadPlugin(\"%1\")\n").arg(escaped));
 }
 
 /// <summary>
@@ -53,6 +55,7 @@ QString VapourSynth::include(int threads, int cacheSize) {
 		"    site.main()\n"
 		"except Exception:\n"
 		"    pass\n"
+		"_eg_dll_cookies = []\n"
 		"for _p in [r'%1', r'%3', r'%2']:\n"
 		"    if os.path.exists(_p):\n"
 		"        while _p in sys.path:\n"
@@ -61,16 +64,16 @@ QString VapourSynth::include(int threads, int cacheSize) {
 		"    if os.path.isdir(_p):\n"
 		"        if hasattr(os, 'add_dll_directory'):\n"
 		"            try:\n"
-		"                os.add_dll_directory(_p)\n"
+		"                _eg_dll_cookies.append(os.add_dll_directory(_p))\n"
 		"            except Exception:\n"
 		"                pass\n"
-		"        for _sub in ['torch/lib', 'torch_tensorrt/lib', 'tensorrt_libs', 'tensorrt', 'tensorrt_cu12_libs']:\n"
+		"        for _sub in ['torch/lib', 'torch_tensorrt/lib', 'tensorrt_libs', 'tensorrt', 'tensorrt_cu12_libs', 'tensorrt_cu13_libs']:\n"
 		"            _sub_d = os.path.join(_p, os.path.normpath(_sub))\n"
 		"            if os.path.isdir(_sub_d):\n"
 		"                os.environ['PATH'] = _sub_d + os.pathsep + os.environ.get('PATH', '')\n"
 		"                if hasattr(os, 'add_dll_directory'):\n"
 		"                    try:\n"
-		"                        os.add_dll_directory(_sub_d)\n"
+		"                        _eg_dll_cookies.append(os.add_dll_directory(_sub_d))\n"
 		"                    except Exception:\n"
 		"                        pass\n"
 		"if 'torch' in sys.modules and not hasattr(sys.modules['torch'], 'nn'):\n"
@@ -212,8 +215,9 @@ QString VapourSynth::include(int threads, int cacheSize) {
 		"        try:\n"
 		"            return _vs_rife_raw(*args, **kwargs)\n"
 		"        except Exception as _err:\n"
-		"            if _req_trt and kwargs.get('trt', False):\n"
+		"            if _req_trt and kwargs.get('trt', False) and not isinstance(_err, vs.Error):\n"
 		"                kwargs['trt'] = False\n"
+		"                kwargs.pop('trt_static_shape', None)\n"
 		"                kwargs.pop('trt_cache_dir', None)\n"
 		"                return _vs_rife_raw(*args, **kwargs)\n"
 		"            raise _err\n"
@@ -262,6 +266,10 @@ QString VapourSynth::include(int threads, int cacheSize) {
 /// <param name="path">The source video file path.</param>
 /// <returns>String representation of the script.</returns>
 QString VapourSynth::input(QString path, QString id) {
+	QString escapedPath = path;
+	escapedPath.replace(QString("\\"), QString("\\\\")).replace(QString("\""), QString("\\\""));
+	QString escapedId = id;
+	escapedId.replace(QString("\\"), QString("\\\\")).replace(QString("\""), QString("\\\""));
 	#ifdef Q_OS_WINDOWS
 	return(QString(
 		"\ndef _eg_load_source(src, cache_path):\n"
@@ -319,10 +327,10 @@ QString VapourSynth::input(QString path, QString id) {
 		"        pass\n"
 		"    return core.lsmas.LWLibavSource(source=src, cachefile=cache_path)\n\n"
 		"clip = _eg_load_source(\"%1\", os.path.join(tempfile.gettempdir(), \"%2.lwi\"))\n\n"
-	).arg(path).replace(QString("\\"), QString("\\\\")).arg(id));
+	).arg(escapedPath).arg(escapedId));
 	#endif
 	#ifdef Q_OS_DARWIN
-	return(QString("\nclip = core.ffms2.Source(source=\"%1\", cachefile=os.getenv(\"HOME\") + \"/Library/Caches/TemporaryItems/%2.ffindex\")\n\n").arg(path).arg(id));
+	return(QString("\nclip = core.ffms2.Source(source=\"%1\", cachefile=os.getenv(\"HOME\") + \"/Library/Caches/TemporaryItems/%2.ffindex\")\n\n").arg(escapedPath).arg(escapedId));
 	#endif
 }
 

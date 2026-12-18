@@ -4639,7 +4639,177 @@
            </item>
            <item>
             <property name="text">
+             <string>v4.1</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.2</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.3</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.4</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.5</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
              <string>v4.6</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.7</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.8</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.9</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.10</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.11</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.12</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.12.lite</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.13</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.13.lite</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.14</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.14.lite</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.15</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.15.lite</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.16.lite</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.17</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.17.lite</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.18</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.19</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.20</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.21</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.22</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.22.lite</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.23</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.24</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.25</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.25.lite</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.25.heavy</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.26</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>v4.26.heavy</string>
             </property>
            </item>
           </widget>

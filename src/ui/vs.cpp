@@ -136,8 +136,13 @@ void EncodeGUI::refreshRifeModels() {
         for (const auto &m : kAllNcnnModels) {
             QString p1 = ncnnModelsDir + "/" + QString(m.dir);
             QString p2 = ncnnModelsDir + "/" + QString(m.dir) + QString("_ensembleFalse");
+            QString altDir = QString(m.dir).replace(QString("-heavy"), QString("_heavy_beta")).replace(QString("-beta"), QString("_beta"));
+            QString alt1 = ncnnModelsDir + "/" + altDir;
+            QString alt2 = alt1 + QString("_ensembleFalse");
             bool exists = (QDir(p1).exists() && (QFile(p1 + "/flownet.param").exists() || QFile(p1 + "/flownet.bin").exists())) ||
-                          (QDir(p2).exists() && (QFile(p2 + "/flownet.param").exists() || QFile(p2 + "/flownet.bin").exists()));
+                          (QDir(p2).exists() && (QFile(p2 + "/flownet.param").exists() || QFile(p2 + "/flownet.bin").exists())) ||
+                          (altDir != QString(m.dir) && QDir(alt1).exists() && (QFile(alt1 + "/flownet.param").exists() || QFile(alt1 + "/flownet.bin").exists())) ||
+                          (altDir != QString(m.dir) && QDir(alt2).exists() && (QFile(alt2 + "/flownet.param").exists() || QFile(alt2 + "/flownet.bin").exists()));
             if (exists) {
                 _ui->RIFEModelVKDD->addItem(QString(m.name), m.id);
                 ncnnFound++;
@@ -172,7 +177,7 @@ void EncodeGUI::refreshRifeModels() {
     // 2. Refresh CUDA (HolyWu vs-rife) models
     QString currentCudaModel = _ui->RIFEModelCADD->currentData().isValid()
         ? _ui->RIFEModelCADD->currentData().toString()
-        : _ui->RIFEModelCADD->currentText().remove(QString("v"));
+        : QString();
 
     _ui->RIFEModelCADD->blockSignals(true);
     _ui->RIFEModelCADD->clear();
@@ -204,7 +209,7 @@ void EncodeGUI::refreshRifeModels() {
         QDir cDir(dirPath);
         if (cDir.exists()) {
             QStringList filters;
-            filters << QString("*.pkl") << QString("*.engine");
+            filters << QString("*.pkl");
             QFileInfoList files = cDir.entryInfoList(filters, QDir::Files);
             for (const QFileInfo &f : files) {
                 if (f.size() <= 0) continue;
@@ -222,8 +227,10 @@ void EncodeGUI::refreshRifeModels() {
 
                 if (mName.endsWith(QString(".pkl"), Qt::CaseInsensitive)) {
                     mName.chop(4);
-                } else if (mName.endsWith(QString(".engine"), Qt::CaseInsensitive)) {
-                    mName.chop(7);
+                }
+
+                if (mName == QString("4")) {
+                    continue;
                 }
 
                 if (!mName.isEmpty() && !detectedCudaModels.contains(mName)) {
@@ -233,19 +240,16 @@ void EncodeGUI::refreshRifeModels() {
         }
     }
 
-    if (!detectedCudaModels.isEmpty()) {
-        for (const auto &m : kAllCudaModels) {
-            if (detectedCudaModels.contains(QString(m))) {
-                _ui->RIFEModelCADD->addItem(QString("v%1").arg(m), QString(m));
-                detectedCudaModels.removeAll(QString(m));
-            }
-        }
-        for (const QString &extra : detectedCudaModels) {
+    QStringList addedCudaModels;
+    for (const auto &m : kAllCudaModels) {
+        QString mStr(m);
+        _ui->RIFEModelCADD->addItem(QString("v%1").arg(mStr), mStr);
+        addedCudaModels.append(mStr);
+    }
+    for (const QString &extra : detectedCudaModels) {
+        if (!addedCudaModels.contains(extra)) {
             _ui->RIFEModelCADD->addItem(QString("v%1").arg(extra), extra);
-        }
-    } else {
-        for (const auto &m : kAllCudaModels) {
-            _ui->RIFEModelCADD->addItem(QString("v%1").arg(m), QString(m));
+            addedCudaModels.append(extra);
         }
     }
 

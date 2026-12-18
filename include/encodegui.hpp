@@ -147,21 +147,21 @@ private:
     int multi(double inFPS, double outFPS);
     QString checkEnviornment();
 
-    int _devices;
-    int _selectedJob;
-    int _selectedAudio;
-    int _streamNum;
-    int _subStreamNum;
-    int _selectedSubtitle;
-    int _batchIndex;
-    bool _encodingAudio;
+    int _devices = 0;
+    int _selectedJob = 0;
+    int _selectedAudio = 0;
+    int _streamNum = 0;
+    int _subStreamNum = 0;
+    int _selectedSubtitle = 0;
+    int _batchIndex = 0;
+    bool _encodingAudio = false;
 
     QString _winDir;
     QString _vers;
 
-    FFLoader *_ffloader;
-    Preview *_preview;
-    Update *_up;
+    FFLoader *_ffloader = nullptr;
+    Preview *_preview = nullptr;
+    Update *_up = nullptr;
     
     QVariantList _audioArgs;
     QVariantList _arguments;
@@ -220,7 +220,7 @@ private:
     QVariantList _vapourScript;
     QVariantList _sVapourScript;
 
-    ITaskbarList3 *_tbProgress;
+    ITaskbarList3 *_tbProgress = nullptr;
     #endif
 
 private slots:

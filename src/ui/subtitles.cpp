@@ -68,7 +68,7 @@ void EncodeGUI::subtitleClick() {
 void EncodeGUI::subtitleFinished() {
     setSubtitleInfo();
 
-    if (AudioInfo::totalStreams() == 0) {
+    if (SubtitleInfo::totalStreams() == 0) {
         msgBoxHelper(MessageType::Error, QString("EncodeGUI error"), QString("The selected source does not contain any subtitles."), QMessageBox::Ok, QMessageBox::NoButton, QMessageBox::NoButton);
         _ui->SubSourceTxtBox->setText(QString());
     }
@@ -148,7 +148,8 @@ void EncodeGUI::removeSubtitleClick() {
         _ui->SubtitleQueue->item(i, 0)->setTextAlignment(Qt::AlignCenter);
     }
 
-    delete(sender());
+    if (sender())
+        sender()->deleteLater();
 }
 
 void EncodeGUI::hideSubtitleTab() {

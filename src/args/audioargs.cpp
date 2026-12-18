@@ -42,7 +42,7 @@ QString Argument::audioMetadata(int stream) {
 /// <param name="title">The contents to be added to the title.</param>
 /// <returns>String representation of the argument.</returns>
 QString Argument::audioTitle(QString title) {
-	return(QString("title=%2").arg(title));
+	return(QString("title=%1").arg(title));
 }
 
 /// <summary>
@@ -52,7 +52,7 @@ QString Argument::audioTitle(QString title) {
 /// <param name="lang">The language.</param>
 /// <returns>String representation of the argument.</returns>
 QString Argument::audioLang(QString lang) {
-	return(QString("language=%2").arg(lang));
+	return(QString("language=%1").arg(lang));
 }
 
 /// <summary>

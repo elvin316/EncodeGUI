@@ -65,18 +65,17 @@ To install TensorRT:
 
 ## 4. Model Management & Dynamic Detection
 
-EncodeGUI features **dynamic model detection** to keep the interface clean:
-- **Vulkan / NCNN**: Scans `vs\plugins\models\` for downloaded model folders (e.g. `rife-v4.26`, `rife-v4.6`, `rife-v2.3`, etc.).
-- **CUDA / HolyWu**: Scans `vs\vsrife\models\` (and `vs\Lib\site-packages\vsrife\models\`) for `flownet_v*.pkl` and `.engine` files.
-- The dropdown menus dynamically display **only models present on disk**, eliminating clutter.
+EncodeGUI provides full model support across both RIFE backends:
+- **Vulkan / NCNN**: Scans `vs\plugins\models\` for downloaded model folders (e.g. `rife-v4.26`, `rife-v4.25`, `rife-v4.6`, `rife-v2.3`, etc.) and populates only installed models (or all 74 known models if none are detected yet).
+- **CUDA / HolyWu**: Always exposes all 36 official HolyWu `vs-rife` models (`v4.0`–`v4.26.heavy`, including `v4.25`, `v4.25.lite`, and `v4.25.heavy`) in the CUDA model dropdown, plus any extra custom `flownet_v*.pkl` weights found in `vs\vsrife\models\` or `vs\Lib\site-packages\vsrife\models\`.
 
 ### How to obtain models:
 - **On-Demand Auto-Download**:
-  EncodeGUI passes `auto_download=True`. If you select a model that has not yet been downloaded, HolyWu `vs-rife` will automatically download the required weights when the encode starts.
+  EncodeGUI passes `auto_download=True`. Selecting any model such as `v4.25`, `v4.25.lite`, `v4.25.heavy`, or `v4.26` will automatically download the required weights on first encode if not already present locally.
 - **Bulk Pre-Download (All 36 Models)**:
   To download all available HolyWu models at once for offline use, run:
   ```cmd
   cd "C:\Program Files\EncodeGUI\vs"
   python.exe -m vsrife
   ```
-  Once downloaded into `vs\vsrife\models\`, EncodeGUI will detect them on startup and show all downloaded models in the CUDA dropdown.
+  Once downloaded into `vs\vsrife\models\`, all models are available offline without waiting for downloads at encode start.

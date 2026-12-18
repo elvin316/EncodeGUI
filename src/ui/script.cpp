@@ -54,7 +54,9 @@ QString EncodeGUI::buildScript(QString input, QString matrix, QString transfer, 
 			format = QString("YUV444P12");
 		break;
 	case 2:
-		format = QString("YUV422P10");
+		format = (_ui->ProfileDD->currentIndex() >= 0 && _ui->ProfileDD->currentIndex() < 4)
+			? QString("YUV422P10")
+			: QString("YUV444P12");
 		break;
 	case 3:
 		format = QString("YUV420P8");
@@ -80,7 +82,9 @@ QString EncodeGUI::buildScript(QString input, QString matrix, QString transfer, 
 			format = QString("YUV420P8");
 		break;
 	case 5:
-		format = QString("YUV420P8");
+		format = (_ui->BitDepthAV1DD->currentIndex() == 1)
+			? QString("YUV420P10")
+			: QString("YUV420P8");
 		break;
 	}
 
@@ -220,10 +224,9 @@ QString EncodeGUI::buildScript(QString input, QString matrix, QString transfer, 
 		ScriptBuilder::setAntiA();
 
 	if (CHECKED(_ui->InterpolationCB)) {
-		QString fp, tta, uhd, sc, remv;
-		int model, thread, num, den, multI, multi2, model2;
+		QString tta, uhd, sc;
+		int model = 0, thread = 1, num = 0, den = 1, multI = 1, model2 = 0;
 		int id = _ui->GPUInterpDD->currentIndex();
-		double model3;
 		double inFPS = frameRate.toDouble();
 		double outFPS = _ui->OutputFPSNUD->value();
 		double scale = 1.0;
@@ -255,48 +258,48 @@ QString EncodeGUI::buildScript(QString input, QString matrix, QString transfer, 
 		thread = _ui->GPUThreadDD->currentIndex() + 1;
 		multI = multi(inFPS, outFPS);
 
-		QString fpsString(QString("%1").arg(outFPS));
-
-		if (qAbs(outFPS - 59.94) < 0.005) {
-			num = 60000;
-			den = 1001;
-		}
-		else if (qAbs(outFPS - 47.952) < 0.005) {
-			num = 48000;
-			den = 1001;
-		}
-		else if (qAbs(outFPS - 29.97) < 0.005) {
-			num = 30000;
-			den = 1001;
-		}
-		else if (qAbs(outFPS - 23.976) < 0.005) {
-			num = 24000;
-			den = 1001;
-		}
-		else if (qAbs(outFPS - 119.88) < 0.01) {
-			num = 120000;
-			den = 1001;
-		}
-		else if (fpsString.contains(QString("."))) {
-			switch (decimalCounter(fpsString)) {
-			case 1:
-				den = 10;
-				break;
-			case 2:
-				den = 100;
-				break;
-			case 3:
-				den = 1000;
-				break;
+		auto fpsToRational = [](double targetFps, int &outNum, int &outDen) {
+			if (qAbs(targetFps - 23.976) < 0.005) {
+				outNum = 24000;
+				outDen = 1001;
+			} else if (qAbs(targetFps - 29.97) < 0.005) {
+				outNum = 30000;
+				outDen = 1001;
+			} else if (qAbs(targetFps - 47.952) < 0.005) {
+				outNum = 48000;
+				outDen = 1001;
+			} else if (qAbs(targetFps - 59.94) < 0.005) {
+				outNum = 60000;
+				outDen = 1001;
+			} else if (qAbs(targetFps - 71.928) < 0.005) {
+				outNum = 72000;
+				outDen = 1001;
+			} else if (qAbs(targetFps - 95.904) < 0.005) {
+				outNum = 96000;
+				outDen = 1001;
+			} else if (qAbs(targetFps - 119.88) < 0.01) {
+				outNum = 120000;
+				outDen = 1001;
+			} else if (qAbs(targetFps - 143.856) < 0.01) {
+				outNum = 144000;
+				outDen = 1001;
+			} else {
+				int rounded = qRound(targetFps);
+				if (qAbs(targetFps - rounded) < 1e-6) {
+					outNum = rounded;
+					outDen = 1;
+				} else {
+					outNum = qRound(targetFps * 1000.0);
+					outDen = 1000;
+					while (outDen > 1 && outNum % 10 == 0) {
+						outNum /= 10;
+						outDen /= 10;
+					}
+				}
 			}
-			remv = fpsString.remove(QString("."));
-			num = remv.toInt();
-		}
-		else {
-			den = 1;
-			remv = fpsString.remove(QString("."));
-			num = remv.toInt();
-		}
+		};
+
+		fpsToRational(outFPS, num, den);
 
 		if (_ui->ToolInterpDD->currentIndex() == 0 || _ui->ToolInterpDD->currentIndex() == 1) {
 			ScriptBuilder::setRGB(matrix_in, transfer_in, primaries_in);
@@ -314,11 +317,14 @@ QString EncodeGUI::buildScript(QString input, QString matrix, QString transfer, 
 					QString trt = CHECKED(_ui->TensorRTCB) ? QString("True") : QString("False");
 					ScriptBuilder::setRIFECuda(id, model3Str, num, den, scale, sc, trt);
 				}
-				else
+				else {
+					int aiNum = 0, aiDen = 1;
+					fpsToRational(multI * inFPS, aiNum, aiDen);
 					if (model2 == 0)
-						ScriptBuilder::setRIFECuda(id, QString("4.6"), QString("%1").arg(multI * inFPS).remove(QString(".")).toInt(), den, scale, sc, QString("False"));
+						ScriptBuilder::setRIFECuda(id, QString("4.6"), aiNum, aiDen, scale, sc, QString("False"));
 					else if (model2 == 1)
-						ScriptBuilder::setRIFECuda(id, QString("4.0"), QString("%1").arg(multI * inFPS).remove(QString(".")).toInt(), den, scale, sc, QString("False"));
+						ScriptBuilder::setRIFECuda(id, QString("4.0"), aiNum, aiDen, scale, sc, QString("False"));
+				}
 				break;
 			case 1:
 			#endif
@@ -336,13 +342,16 @@ QString EncodeGUI::buildScript(QString input, QString matrix, QString transfer, 
 					else
 						ScriptBuilder::setRIFENcnnNew(model, id, thread, num, den, tta, uhd, sc);
 				}
-				else
+				else {
+					int aiNum = 0, aiDen = 1;
+					fpsToRational(multI * inFPS, aiNum, aiDen);
 					if (model2 == 0)
-						ScriptBuilder::setRIFENcnnNew(23, id, thread, QString("%1").arg(multI * inFPS).remove(QString(".")).toInt(), den, tta, uhd, sc);
+						ScriptBuilder::setRIFENcnnNew(23, id, thread, aiNum, aiDen, tta, uhd, sc);
 					else if (model2 == 1)
 						ScriptBuilder::setRIFENcnn(5, id, thread, tta, uhd, sc);
 					else if (model2 == 2)
 						ScriptBuilder::setRIFENcnn(0, id, thread, tta, uhd, sc);
+				}
 				break;
 			}
 

@@ -132,11 +132,11 @@ void EncodeGUI::jobContext(QPoint pos) {
         connect(cancel, SIGNAL(triggered()), this, SLOT(cancelClick()));
         connect(remove, SIGNAL(triggered()), this, SLOT(removeJob()));
         connect(reset, SIGNAL(triggered()), this, SLOT(resetJob()));
-        connect(m, &QMenu::aboutToHide, [this]() {
+        connect(m, &QMenu::aboutToHide, [this, m]() {
             _ui->JobQueue->selectionModel()->clear();
             _ui->JobQueue->setSelectionMode(QAbstractItemView::NoSelection);
 
-            delete(sender());
+            m->deleteLater();
         });
     }
 }
@@ -470,7 +470,7 @@ void EncodeGUI::createJob() {
     if (Checks::checkInput(_ui->SelectInTxtBox->text())) {
         if (Checks::checkInputExists(_ui->SelectInTxtBox->text())) {
             if (Checks::checkOutput(_ui->SaveOutTxtBox->text())) {
-                if (_ffloader->_video->state() == QProcess::Running) {
+                if (_ffloader->_video && _ffloader->_video->state() == QProcess::Running) {
                     msgBoxHelper(MessageType::Error, QString("EncodeGUI error"), QString("Please wait for EncodeGUI to gather media info before adding a job."), QMessageBox::Ok, QMessageBox::NoButton, QMessageBox::NoButton);
                     return;
                 }
@@ -491,11 +491,11 @@ void EncodeGUI::createJob() {
                     msgBoxHelper(MessageType::Error, QString("EncodeGUI error"), QString("The subtitle queue cannot be empty."), QMessageBox::Ok, QMessageBox::NoButton, QMessageBox::NoButton);
                     return;
                 }
-                if (CHECKED(_ui->UpscalingGB) && _ui->Width2xNUD->value() % 2 != 0 || _ui->Height2xNUD->value() % 2 != 0) {
+                if (CHECKED(_ui->UpscalingGB) && (_ui->Width2xNUD->value() % 2 != 0 || _ui->Height2xNUD->value() % 2 != 0)) {
                     msgBoxHelper(MessageType::Error, QString("EncodeGUI error"), QString("Width and height in the \"Upscaling\" tab must consist of even (not odd) integral values."), QMessageBox::Ok, QMessageBox::NoButton, QMessageBox::NoButton);
                     return;
                 }
-                if (CHECKED(_ui->ResizeGB) && _ui->WidthNUD->value() % 2 != 0 || _ui->HeightNUD->value() % 2 != 0) {
+                if (CHECKED(_ui->ResizeGB) && (_ui->WidthNUD->value() % 2 != 0 || _ui->HeightNUD->value() % 2 != 0)) {
                     msgBoxHelper(MessageType::Error, QString("EncodeGUI error"), QString("Width and height in the \"Size\" tab must consist of even (not odd) integral values."), QMessageBox::Ok, QMessageBox::NoButton, QMessageBox::NoButton);
                     return;
                 }
@@ -612,31 +612,31 @@ void EncodeGUI::createJob() {
 
                         FOR_EACH(AudioInfo::totalStreams()) {
                             if (AudioInfo::getCodec(i).contains(QString("AAC")))
-                                index = 0;
+                                index = AAC;
                             else if (AudioInfo::getCodec(i).contains(QString("MP3")))
-                                index = 1;
+                                index = MP3;
                             else if (AudioInfo::getCodec(i).contains(QString("AC3")) && !AudioInfo::getCodec(i).contains(QString("EAC3")))
-                                index = 2;
+                                index = AC3;
                             else if (AudioInfo::getCodec(i).contains(QString("FLAC")))
-                                index = 3;
+                                index = FLAC;
                             else if (AudioInfo::getCodec(i).contains(QString("Vorbis")))
-                                index = 4;
+                                index = VORBIS;
                             else if (AudioInfo::getCodec(i).contains(QString("Opus")))
-                                index = 5;
+                                index = OPUS;
                             else if (AudioInfo::getCodec(i).contains(QString("EAC3")))
-                                index = 6;
+                                index = EAC3;
                             else if (AudioInfo::getCodec(i).contains(QString("ALAC")))
-                                index = 7;
+                                index = ALAC;
                             else if (AudioInfo::getCodec(i).contains(QString("WMA")))
-                                index = 8;
+                                index = WMA;
                             else if (AudioInfo::getCodec(i).contains(QString("PCM")))
-                                index = 9;
+                                index = PCM;
                             else if (AudioInfo::getCodec(i).contains(QString("MP2")))
-                                index = 10;
+                                index = MP2;
                             else if (AudioInfo::getCodec(i).contains(QString("DTS")))
-                                index = 11;
+                                index = DTS;
                             else if (AudioInfo::getCodec(i).contains(QString("TrueHD")))
-                                index = 12;
+                                index = TRUEHD;
                             else {
                                 QMessageBox::StandardButton msg(msgBoxHelper(MessageType::Error, QString("EncodeGUI error"), QString("%1 audio codec isn't supported in EncodeGUI. Encode the the audio to a supported format using the built in audio encoding options.")
                                     .arg(AudioInfo::getCodec(i)), QMessageBox::Ok, QMessageBox::Help, QMessageBox::NoButton));
@@ -846,7 +846,7 @@ void EncodeGUI::createJob() {
                     for (int i = 0; i < _subtitleStream->count(); i++)
                         _subtitleStream->replace(i, QString("%1").arg(_subtitleStream->at(i).toInt() - 1));
 
-                if (CHECKED(_ui->SubtitlesCB) && _ui->VideoEncDD->currentIndex() != 6 && _ui->SubtitlesDD->currentIndex() == 2 && subStream.contains(QString("0")) || audStream.contains(QString("0")))
+                if (CHECKED(_ui->SubtitlesCB) && _ui->VideoEncDD->currentIndex() != 6 && _ui->SubtitlesDD->currentIndex() == 2 && (subStream.contains(QString("0")) || audStream.contains(QString("0"))))
                     for (int i = 0; i < _subtitleStream->count(); i++)
                         _subtitleStream->replace(i, QString("%1").arg(_subtitleStream->at(i).toInt() + 1));
 
@@ -857,7 +857,7 @@ void EncodeGUI::createJob() {
                         for (int i = 0; i < _audioStream->count(); i++)
                             _audioStream->replace(i, QString("%1").arg(_audioStream->at(i).toInt() - 1));
 
-                    if (_ui->VideoEncDD->currentIndex() != 6 && audStream.contains(QString("0")) || subStream.contains(QString("0")))
+                    if (_ui->VideoEncDD->currentIndex() != 6 && (audStream.contains(QString("0")) || subStream.contains(QString("0"))))
                         for (int i = 0; i < _audioStream->count(); i++)
                             _audioStream->replace(i, QString("%1").arg(_audioStream->at(i).toInt() + 1));
 

@@ -144,13 +144,13 @@ bool Checks::checkAudioCompatability(int format, QString container) {
 bool Checks::checkSubtitleCompatability(QString format, QString container) {
 	bool result = false;
 
-	if ((format.contains(QString("SRT")) || format.contains(QString("srt"))) && container.contains(QString(".mkv")))
+	if (format.contains(QString("srt"), Qt::CaseInsensitive) && container.contains(QString(".mkv")))
 		result = true;
-	if (format.contains(QString("WebVTT")) && container.contains(QString(".mkv")) || container.contains(QString(".webm")))
+	if (format.contains(QString("webvtt"), Qt::CaseInsensitive) && (container.contains(QString(".mkv")) || container.contains(QString(".webm"))))
 		result = true;
-	if ((format.contains(QString("ASS")) || format.contains(QString("ssa"))) && container.contains(QString(".mkv")))
+	if ((format.contains(QString("ass"), Qt::CaseInsensitive) || format.contains(QString("ssa"), Qt::CaseInsensitive)) && container.contains(QString(".mkv")))
 		result = true;
-	if (format.contains(QString("TXTT")) && (container.contains(QString(".mp4")) || container.contains(QString(".mov")) || container.contains(QString(".3gp"))))
+	if ((format.contains(QString("txtt"), Qt::CaseInsensitive) || format.contains(QString("mov_text"), Qt::CaseInsensitive)) && (container.contains(QString(".mp4")) || container.contains(QString(".mov")) || container.contains(QString(".3gp"))))
 		result = true;
 
 	return(result);

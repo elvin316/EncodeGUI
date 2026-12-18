@@ -20,10 +20,10 @@
 QList<QRegularExpression> ProgressInfoRegex::_indexer;
 
 void ProgressInfoRegex::setupPatterns() {
-	_indexer.append(QRegularExpression(QString("frame=\\s*([0-9]*)")));
-	_indexer.append(QRegularExpression(QString("fps=\\s*([0-9]*\\.?[0-9]?)")));
-	_indexer.append(QRegularExpression(QString("bitrate=\\s*([0-9]*\\.?[0-9]?)kbits/s")));
-	_indexer.append(QRegularExpression(QString("time=\\s*([0-9]*):([0-9]*):([0-9]*)\\.([0-9]*)")));
+	_indexer.append(QRegularExpression(QString("frame=\\s*([0-9]+)")));
+	_indexer.append(QRegularExpression(QString("fps=\\s*([0-9]+\\.?[0-9]*)")));
+	_indexer.append(QRegularExpression(QString("bitrate=\\s*([0-9]+\\.?[0-9]*)kbits/s")));
+	_indexer.append(QRegularExpression(QString("time=\\s*([0-9]+):([0-9]+):([0-9]+)\\.([0-9]+)")));
 }
 
 bool ProgressInfoRegex::extractRegex(QString output, QTime totalDuration) {
@@ -36,13 +36,13 @@ bool ProgressInfoRegex::extractRegex(QString output, QTime totalDuration) {
 	if (!matchTimeProcessed.hasMatch())
 		return false;
 	else {
-		timeProcessed = QTime(matchTimeProcessed.captured(1).toInt(), matchTimeProcessed.captured(2).toInt(), matchTimeProcessed.captured(3).toInt(),
-			QString(matchTimeProcessed.captured(4) + QString("0")).toInt());
+		int ms = matchTimeProcessed.captured(4).left(3).leftJustified(3, QLatin1Char('0')).toInt();
+		timeProcessed = QTime(matchTimeProcessed.captured(1).toInt(), matchTimeProcessed.captured(2).toInt(), matchTimeProcessed.captured(3).toInt(), ms);
 		
 		int mSecondsProcessed = QTime(0, 0, 0, 0).msecsTo(timeProcessed);
 		int mSecondsTotal = QTime(0, 0, 0, 0).msecsTo(totalDuration);
 
-		double percentage = ceil(static_cast<double>(mSecondsProcessed) / mSecondsTotal * 10000.0) / 100.0;
+		double percentage = (mSecondsTotal > 0) ? (ceil(static_cast<double>(mSecondsProcessed) / mSecondsTotal * 10000.0) / 100.0) : 0.0;
 
 		if (percentage > 100)
 			percentage = 100;
@@ -74,18 +74,18 @@ bool ProgressInfoRegex::progressRegex(QString output, QTime totalDuration, int t
 		frames = matchFrames.captured(1).toInt();
 		fps = matchFps.captured(1);
 		bitrate = matchBitrate.captured(1);
-		timeProcessed = QTime(matchTimeProcessed.captured(1).toInt(), matchTimeProcessed.captured(2).toInt(), matchTimeProcessed.captured(3).toInt(),
-			QString(matchTimeProcessed.captured(4) + QString("0")).toInt());
+		int ms = matchTimeProcessed.captured(4).left(3).leftJustified(3, QLatin1Char('0')).toInt();
+		timeProcessed = QTime(matchTimeProcessed.captured(1).toInt(), matchTimeProcessed.captured(2).toInt(), matchTimeProcessed.captured(3).toInt(), ms);
 
 		int mSecondsProcessed = QTime(0, 0, 0, 0).msecsTo(timeProcessed);
 		int mSecondsTotal = QTime(0, 0, 0, 0).msecsTo(totalDuration);
 
-		double percentage = ceil(static_cast<double>(mSecondsProcessed) / mSecondsTotal * 10000.0) / 100.0;
+		double percentage = (mSecondsTotal > 0) ? (ceil(static_cast<double>(mSecondsProcessed) / mSecondsTotal * 10000.0) / 100.0) : 0.0;
 
 		int elapsed = (timer.elapsed() + QTime(0, 0, 0, 0).msecsTo(pause)) / 1000;
 
 		int framesLeft = totalFrames - frames;
-		double timeLeft = framesLeft * (static_cast<double>(elapsed) / frames);
+		double timeLeft = (frames > 0 && framesLeft > 0) ? (framesLeft * (static_cast<double>(elapsed) / frames)) : 0.0;
 
 		int seconds = ((int)timeLeft % 60);
 		timeLeft /= 60;

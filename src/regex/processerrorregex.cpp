@@ -137,6 +137,7 @@ void ProcessErrorRegex::errorRegex(QString output) {
 		ProcessError::setVkQueueError(_indexerBool.at(GetError::Queue));
 		ProcessError::setNcnnError(_indexerBool.at(GetError::Ncnn));
 		ProcessError::setNvencBitError(_indexerBool.at(GetError::NvencBit));
+		ProcessError::setPageError(_indexerBool.at(GetError::Page));
 		ProcessError::setAllocateMemory(_indexerBool.at(GetError::Alloc));
 		ProcessError::setGpuInstance(_indexerBool.at(GetError::GpuInstance));
 		ProcessError::setIndexError(_indexerBool.at(GetError::IndexFile));

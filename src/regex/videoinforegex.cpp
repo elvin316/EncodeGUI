@@ -65,6 +65,9 @@ void VideoInfoRegex::vkRegex(QString output) {
 }
 
 void VideoInfoRegex::batchInfoerRegex(QString output) {
+	if (_indexer.isEmpty())
+		setupPatterns();
+
 	if (output.contains(QString("attached pic")) || output.contains(QString("mjpeg")) || output.contains(QString("png")) || output.contains(QString("gif")) || output.contains(QString("tiff")) || output.contains(QString("bmp")) ||
 		output.contains(QString("heic")) || output.contains(QString("tga")) || output.contains(QString("webp")) || output.contains(QString("avif")))
 		return;
@@ -142,6 +145,9 @@ void VideoInfoRegex::batchInfoerRegex(QString output) {
 }
 
 void VideoInfoRegex::videoInfoerRegex(QString output) {
+	if (_indexer.isEmpty())
+		setupPatterns();
+
 	if (output.contains(QString("attached pic")) || output.contains(QString("mjpeg")) || output.contains(QString("png")) || output.contains(QString("gif")) || output.contains(QString("tiff")) || output.contains(QString("bmp")) ||
 		output.contains(QString("heic")) || output.contains(QString("tga")) || output.contains(QString("webp")) || output.contains(QString("avif")))
 		return;

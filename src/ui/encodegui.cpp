@@ -241,6 +241,8 @@ EncodeGUI::EncodeGUI(QWidget *parent) : QMainWindow(parent) {
 
     refreshRifeModels();
 
+    loadSysSetting();
+
     connect(_ui->AutoDelSourceCB, SIGNAL(stateChanged(int)), this, SLOT(delSource()));
 
     connect(new QShortcut(QKeySequence(Qt::Key_F1), this), &QShortcut::activated, []() { QDesktopServices::openUrl(QUrl(QString("https://encodegui.com/support"))); });
@@ -250,19 +252,27 @@ EncodeGUI::EncodeGUI(QWidget *parent) : QMainWindow(parent) {
     else
         writeLog(QString("The user had selected to opt-out of automatically checking for updates in preferences. Skipping update search..."), false, false, false);
 
-    loadSysSetting();
+    int jobCount = qMin(_arguments.count(), qMin(_job->count(), qMin(_inputList->count(), qMin(_outputList->count(), qMin(_tempList->count(), qMin(_audioArgs.count(), _state->count()))))));
+    #ifdef Q_OS_WINDOWS
+    jobCount = qMin(jobCount, _vapourScript.count());
+    #endif
 
-    FOR_EACH(_arguments.count()) {
+    for (int i = 0; i < jobCount; i++) {
         _ui->JobQueue->insertRow(_ui->JobQueue->rowCount());
 
+        bool isMuxJob = _arguments.at(i).toStringList().join(QString(" ")).contains(QString("-c:v copy"));
         #ifdef Q_OS_WINDOWS
-        bool checkVsScript = Checks::checkVsScript(QDir::toNativeSeparators(LOGPATH_WIN + QString("\\job-%1\\%1.vpy")).arg(_job->at(i))) && Checks::checkInputExists(_inputList->at(i));
+        bool checkVsScript = (isMuxJob || Checks::checkVsScript(QDir::toNativeSeparators(LOGPATH_WIN + QString("\\job-%1\\%1.vpy")).arg(_job->at(i)))) && Checks::checkInputExists(_inputList->at(i));
         #endif
         #ifdef Q_OS_DARWIN
-        bool checkVsScript = Checks::checkVsScript(QDir::toNativeSeparators(LOGPATH_DAR + QString("/job-%1/%1.vpy")).arg(_job->at(i))) && Checks::checkInputExists(_inputList->at(i));
+        bool checkVsScript = (isMuxJob || Checks::checkVsScript(QDir::toNativeSeparators(LOGPATH_DAR + QString("/job-%1/%1.vpy")).arg(_job->at(i)))) && Checks::checkInputExists(_inputList->at(i));
         #endif
 
         if (checkVsScript) {
+            if (_state->at(i).contains(QString("Active")) || _state->at(i).contains(QString("Paused"))) {
+                _state->replace(i, QString("Waiting"));
+            }
+
             _ui->JobQueue->setItem(_ui->JobQueue->rowCount() - 1, 0, new QTableWidgetItem(_job->at(i)));
             _ui->JobQueue->setItem(_ui->JobQueue->rowCount() - 1, 1, new QTableWidgetItem(_state->at(i)));
 
@@ -273,8 +283,8 @@ EncodeGUI::EncodeGUI(QWidget *parent) : QMainWindow(parent) {
 
             bttns();
 
-            for (int i = 0; i < 3; i++)
-                _ui->JobQueue->item(_ui->JobQueue->rowCount() - 1, i)->setTextAlignment(Qt::AlignCenter);
+            for (int col = 0; col < 3; col++)
+                _ui->JobQueue->item(_ui->JobQueue->rowCount() - 1, col)->setTextAlignment(Qt::AlignCenter);
 
             writeLog(QString("Loaded job %1 from backup successfully.").arg(_job->at(i)), false, false, false);
         }
@@ -296,10 +306,10 @@ EncodeGUI::EncodeGUI(QWidget *parent) : QMainWindow(parent) {
             _state->removeAt(i);
 
             #ifdef Q_OS_WINDOWS
-            QDir(QDir::toNativeSeparators(QDir::toNativeSeparators(LOGPATH_WIN + QString("\\job-%1"))).arg(_job->at(i))).removeRecursively();
+            QDir(QDir::toNativeSeparators(LOGPATH_WIN + QString("\\job-%1")).arg(_job->at(i))).removeRecursively();
             #endif
             #ifdef Q_OS_DARWIN
-            QDir(QDir::toNativeSeparators(QDir::toNativeSeparators(LOGPATH_DAR + QString("/job-%1"))).arg(_job->at(i))).removeRecursively();
+            QDir(QDir::toNativeSeparators(LOGPATH_DAR + QString("/job-%1")).arg(_job->at(i))).removeRecursively();
             #endif
 
             _job->removeAt(i);
@@ -308,6 +318,7 @@ EncodeGUI::EncodeGUI(QWidget *parent) : QMainWindow(parent) {
             VideoInfoList::removeJobFrameRate(i);
             
             i--;
+            jobCount--;
         }
     }
 
@@ -493,7 +504,7 @@ void EncodeGUI::updater() {
     req.setUrl(QUrl(QString("https://encodegui.com/update.txt")));
     req.setHeader(QNetworkRequest::UserAgentHeader, QString("EncodeGUI Updater"));
 
-    QNetworkAccessManager *nam(new QNetworkAccessManager());
+    QNetworkAccessManager *nam(new QNetworkAccessManager(this));
     QNetworkReply *reply(nam->get(req));
 
     connect(reply, SIGNAL(finished()), this, SLOT(updaterFinished()));
@@ -542,8 +553,10 @@ void EncodeGUI::updaterFinished() {
     else
         writeLog(QString("Error: Unable to check for updates due to a network error: %1").arg(qobject_cast<QNetworkReply*>(sender())->errorString()), false, true, false);
 
-    disconnect(sender(), SIGNAL(finished()), this, SLOT(updaterFinished()));
-    delete(sender());
+    if (sender()) {
+        disconnect(sender(), SIGNAL(finished()), this, SLOT(updaterFinished()));
+        sender()->deleteLater();
+    }
 }
 
 void EncodeGUI::dragEnterEvent(QDragEnterEvent *d) {
@@ -761,7 +774,12 @@ void EncodeGUI::getBatchInfo(QString input, QString ffprobe) {
 }
 
 void EncodeGUI::audioSelectClick() {
+    #ifdef Q_OS_WINDOWS
     QString ffprobe(QDir::toNativeSeparators(QApplication::applicationDirPath() + QString("\\lib\\ffprobe.exe")));
+    #endif
+    #ifdef Q_OS_DARWIN
+    QString ffprobe(QDir::toNativeSeparators(QApplication::applicationDirPath() + QString("/lib/ffprobe")));
+    #endif
     QString input(QFileDialog::getOpenFileName(this, QString("Select audio input"), _ui->AudioSourceTxtBox->text(), QString("All files (*.*)")));
 
     if (input.isEmpty() && !_ui->AudioSourceTxtBox->text().isEmpty())
@@ -774,7 +792,7 @@ void EncodeGUI::subtitleSelectClick() {
     QString input(QFileDialog::getOpenFileName(this, QString("Select subtitle input"), _ui->SubSourceTxtBox->text(), QString("All files (*.*)")));
     
     #ifdef Q_OS_WINDOWS
-    QString ffprobe(QDir::toNativeSeparators(QCoreApplication::applicationDirPath() + QString("\\ffmpeg\\ffprobe.exe")));
+    QString ffprobe(QDir::toNativeSeparators(QCoreApplication::applicationDirPath() + QString("\\lib\\ffprobe.exe")));
     #endif
     #ifdef Q_OS_DARWIN
     QString ffprobe(QDir::toNativeSeparators(QCoreApplication::applicationDirPath() + QString("/lib/ffprobe")));
@@ -1404,16 +1422,22 @@ void EncodeGUI::resetJob() {
         if (newArgs.join(QString(" ")).contains(QString("pass 2")))
             newArgs.replace(newArgs.indexOf(QString("-pass")) + 1, QString("1"));
         if (newArgs.join(QString(" ")).contains(QString("pass=2"))) {
-            #ifdef Q_OS_WINDOWS
-            newArgs.replace(newArgs.indexOf(QString("pass=2:stats='%1\\x265.log'").arg(TEMPPATH_WIN)), QString("pass=1:stats='%1\\x265.log'").arg(TEMPPATH_WIN));
-            #endif
-            #ifdef Q_OS_DARWIN
-            newArgs.replace(newArgs.indexOf(QString("pass=2:stats='%1\\x265.log'").arg(TEMPPATH_DAR)), QString("pass=1:stats='%1\\x265.log'").arg(TEMPPATH_DAR));
-            #endif
+            for (int i = 0; i < newArgs.count(); i++) {
+                if (newArgs.at(i).contains(QString("pass=2:"))) {
+                    QString updated = newArgs.at(i);
+                    updated.replace(QString("pass=2:"), QString("pass=1:"));
+                    newArgs.replace(i, updated);
+                }
+            }
         }
 
         newArgs.removeLast();
+        #ifdef Q_OS_WINDOWS
         newArgs << QString("-f") << QString("NULL") << QString("nul");
+        #endif
+        #ifdef Q_OS_DARWIN
+        newArgs << QString("-f") << QString("NULL") << QString("/dev/null");
+        #endif
 
         _arguments.removeAt(_selectedJob);
         _arguments.insert(_selectedJob, newArgs);
@@ -1422,7 +1446,8 @@ void EncodeGUI::resetJob() {
     writeLog(QString("Job %1 has been reset.").arg(_job->at(_selectedJob)), false, false, false);
     setState();
 
-    delete(sender());
+    if (sender())
+        sender()->deleteLater();
 }
 
 void EncodeGUI::removeJob() {
@@ -1476,7 +1501,8 @@ void EncodeGUI::removeJob() {
     saveSettings();
     setJobSetting();
 
-    delete(sender());
+    if (sender())
+        sender()->deleteLater();
 }
 
 void EncodeGUI::clearFinished() {
@@ -1618,7 +1644,11 @@ void EncodeGUI::newExtract() {
             _ffloader->_currentJob = i;
 
             #ifdef Q_OS_WINDOWS
-            if (S_OK == CoCreateInstance(CLSID_TaskbarList, 0, CLSCTX_INPROC_SERVER, IID_ITaskbarList3, (void**)&_tbProgress)) {
+            if (_tbProgress) {
+                _tbProgress->Release();
+                _tbProgress = nullptr;
+            }
+            if (S_OK == CoCreateInstance(CLSID_TaskbarList, 0, CLSCTX_INPROC_SERVER, IID_ITaskbarList3, (void**)&_tbProgress) && _tbProgress) {
                 _tbProgress->HrInit();
                 _tbProgress->SetProgressState((HWND)this->winId(), TBPF_NORMAL);
             }
@@ -1776,10 +1806,14 @@ void EncodeGUI::newTask() {
         }
 
         #ifdef Q_OS_WINDOWS
-        if (S_OK == CoCreateInstance(CLSID_TaskbarList, 0, CLSCTX_INPROC_SERVER, IID_ITaskbarList3, (void**)&_tbProgress))
+        if (_tbProgress) {
+            _tbProgress->Release();
+            _tbProgress = nullptr;
+        }
+        if (S_OK == CoCreateInstance(CLSID_TaskbarList, 0, CLSCTX_INPROC_SERVER, IID_ITaskbarList3, (void**)&_tbProgress) && _tbProgress) {
             _tbProgress->HrInit();
-
-        _tbProgress->SetProgressState((HWND)this->winId(), TBPF_INDETERMINATE);
+            _tbProgress->SetProgressState((HWND)this->winId(), TBPF_INDETERMINATE);
+        }
         #endif
 
         writeLog(QString("Starting video encoding/muxing for job: %1").arg(_job->at(_ffloader->_currentJob)), false, false, false);
@@ -1871,8 +1905,15 @@ void EncodeGUI::newTask() {
         }
     }
     else {
-        msgBoxHelper(MessageType::Error, QString("EncodeGUI error"), QString("Required dependency \"vspipe.exe\" is missing in EncodeGUI installation. Please reinstall EncodeGUI."), QMessageBox::Ok, QMessageBox::NoButton, QMessageBox::NoButton);
-        QApplication::quit();
+        _ui->JobQueue->item(_ffloader->_currentJob, 1)->setText(QString("Failed"));
+        _state->replace(_ffloader->_currentJob, QString("Failed"));
+        setState();
+
+        writeLog(QString("Error: Source file for job %1 is missing or does not exist.").arg(_job->at(_ffloader->_currentJob)), false, true, false);
+        if (CHECKED(_ui->ErrorMessageCB))
+            msgBoxHelper(MessageType::Error, QString("EncodeGUI error"), QString("Source file for job %1 is missing or does not exist:\n%2").arg(_job->at(_ffloader->_currentJob)).arg(_inputList->at(_ffloader->_currentJob)), QMessageBox::Ok, QMessageBox::NoButton, QMessageBox::NoButton);
+
+        newJob();
     }
 }
 
@@ -2106,12 +2147,13 @@ void EncodeGUI::encodeFinished() {
         if (newArgs.join(QString(" ")).contains(QString("pass 1")))
             newArgs.replace(newArgs.indexOf(QString("-pass")) + 1, QString("2"));
         if (newArgs.join(QString(" ")).contains(QString("pass=1"))) {
-            #ifdef Q_OS_WINDOWS
-            newArgs.replace(newArgs.indexOf(QString("pass=1:stats='%1\\x265.log'").arg(TEMPPATH_WIN)), QString("pass=2:stats='%1\\x265.log'").arg(TEMPPATH_WIN));
-            #endif
-            #ifdef Q_OS_DARWIN
-            newArgs.replace(newArgs.indexOf(QString("pass=1:stats='%1/x265.log'").arg(TEMPPATH_DAR)), QString("pass=2:stats='%1\\x265.log'").arg(TEMPPATH_DAR));
-            #endif
+            for (int i = 0; i < newArgs.count(); i++) {
+                if (newArgs.at(i).contains(QString("pass=1:"))) {
+                    QString updated = newArgs.at(i);
+                    updated.replace(QString("pass=1:"), QString("pass=2:"));
+                    newArgs.replace(i, updated);
+                }
+            }
         }
 
         newArgs.append(_tempList->at(_ffloader->_currentJob));
@@ -2183,7 +2225,7 @@ void EncodeGUI::encodeFinished() {
 
                 return;
             }
-            else if (_encodingAudio && !QFile(_outputList->at(_ffloader->_currentJob)).exists() || QFile(_outputList->at(_ffloader->_currentJob)).size() < 10000) {
+            else if (_encodingAudio && (!QFile(_outputList->at(_ffloader->_currentJob)).exists() || QFile(_outputList->at(_ffloader->_currentJob)).size() < 10000)) {
                 if (CHECKED(_ui->NotificationCB))
                     pushNotification(QString("Job %1 failed").arg(_job->at(_ffloader->_currentJob)), QString("See the process logs for this job for full details."));
 
@@ -2238,6 +2280,7 @@ void EncodeGUI::encodeFinished() {
 
     _encodingAudio = false;
     delete(_ffloader->_pauseTime);
+    _ffloader->_pauseTime = nullptr;
 
     writeLogFile(QString("\n#================================================#"));
     writeLogFile(QString("End of ffmpeg/vs logs"));
@@ -2289,6 +2332,7 @@ void EncodeGUI::newJob() {
     if (_tbProgress) {
         _tbProgress->SetProgressState((HWND)this->winId(), TBPF_NOPROGRESS);
         _tbProgress->Release();
+        _tbProgress = nullptr;
     }
     #endif  
 
@@ -2352,12 +2396,12 @@ void EncodeGUI::newJob() {
             QApplication::quit();
             break;
         case 2:
-            QApplication::quit();
             _ffloader->action(false);
+            QApplication::quit();
             break;
         case 3:
-            QApplication::quit();
             _ffloader->action(true);
+            QApplication::quit();
             break;
         }
     }
@@ -2484,18 +2528,17 @@ void EncodeGUI::writeFile(QString output) {
 
 void EncodeGUI::gpuFinished() {
     #ifdef Q_OS_WINDOWS
-    IDXGIAdapter *adapter;
-    IDXGIFactory *factory = NULL;
+    IDXGIAdapter *adapter = nullptr;
+    IDXGIFactory *factory = nullptr;
     DXGI_ADAPTER_DESC desc;
 
     std::vector<IDXGIAdapter*> videoAdapters;
-    CreateDXGIFactory1(__uuidof(IDXGIFactory), (void**)&factory);
+    if (SUCCEEDED(CreateDXGIFactory1(__uuidof(IDXGIFactory), (void**)&factory)) && factory) {
+        for (UINT i = 0; factory->EnumAdapters(i, &adapter) != DXGI_ERROR_NOT_FOUND; i++)
+            videoAdapters.push_back(adapter);
 
-    for (UINT i = 0; factory->EnumAdapters(i, &adapter) != DXGI_ERROR_NOT_FOUND; i++)
-        videoAdapters.push_back(adapter);
-
-    if (factory)
         factory->Release();
+    }
 
     FOR_EACH(videoAdapters.size()) {
         videoAdapters.at(i)->GetDesc(&desc);
@@ -2506,15 +2549,15 @@ void EncodeGUI::gpuFinished() {
             _ui->GPUInterpDD->addItem(QString::fromStdWString(desc.Description));
             _ui->GPUUpscaleDD->addItem(QString::fromStdWString(desc.Description));
         }
+
+        videoAdapters.at(i)->Release();
     }
 
     if (_gpuNames->size() == 0) {
         msgBoxHelper(MessageType::Error, QString("Critical"), QString("No GPU device detected."), QMessageBox::Ok, QMessageBox::NoButton, QMessageBox::NoButton);
         QApplication::quit();
+        return;
     }
-
-    if (adapter)
-        adapter->Release();
 
     writeLog(QString("Found %1 GPU device(s): %2").arg(_gpuNames->count()).arg(_gpuNames->join(QString(", "))), false, false, false);
 
@@ -2625,7 +2668,8 @@ void EncodeGUI::bttns() {
 
 void EncodeGUI::inputClick() {
     QDesktopServices::openUrl(QUrl(QString("file:///") + QDir::toNativeSeparators(QFileInfo(_inputList->at(_selectedJob)).absolutePath())));
-    delete(sender());
+    if (sender())
+        sender()->deleteLater();
 }
 
 void EncodeGUI::logsClick() {
@@ -2641,7 +2685,8 @@ void EncodeGUI::logsClick() {
 
 void EncodeGUI::outputClick() {
     QDesktopServices::openUrl(QUrl(QString("file:///") + QDir::toNativeSeparators(QFileInfo(_outputList->at(_selectedJob)).absolutePath())));
-    delete(sender());
+    if (sender())
+        sender()->deleteLater();
 }
 
 void EncodeGUI::outBttn() {

@@ -17,9 +17,18 @@
 
 #include "ffloader.hpp"
 
+FFLoader::~FFLoader() {
+	delete _timer;
+	_timer = nullptr;
+	delete _pauseTime;
+	_pauseTime = nullptr;
+}
+
 void FFLoader::encode(QStringList args, QStringList vsArgs, QString ffmpeg, QString vsPipe, bool extracti) {
 	_encode = new QProcess();
+	delete _pauseTime;
 	_pauseTime = new QTime(0, 0, 0);
+	delete _timer;
 	_timer = new QElapsedTimer();
 	
 	if (!extracti) {
@@ -77,9 +86,9 @@ void FFLoader::action(bool sd) {
 	#endif
 	#ifdef Q_OS_DARWIN
 	if (sd)
-		newProcess(proc, QStringList() << QString("sudo") << QString("shutdown") << QString("-h") << QString("now"), QString("cmd.exe"));
+		newProcess(proc, QStringList() << QString("-h") << QString("now"), QString("/sbin/shutdown"));
 	else
-		newProcess(proc, QStringList() << QString("sudo") << QString("shutdown") << QString("-s") << QString("now"), QString("cmd.exe"));
+		newProcess(proc, QStringList() << QString("sleepnow"), QString("/usr/bin/pmset"));
 	#endif
 }
 
@@ -251,6 +260,8 @@ void FFLoader::finisher(QProcess *process, ProcessType type) {
 		if (_vs) {
 			disconnecter(_vs, ProcessType::Vs);
 			killProcess(_vs);
+			deconstruct(_vs);
+			_vs = nullptr;
 		}
 		
 		killProcess(_encode);
@@ -307,6 +318,21 @@ void FFLoader::finisher(QProcess *process, ProcessType type) {
 		emit errorLogs(QString("\n#================================================#"));
 		emit errorLogs(QString("General process logs: ") + change);
 		emit errorLogs(QString("#================================================#\n"));
+	}
+
+	if (process == _encode) {
+		_encode = nullptr;
+	} else if (process == _video) {
+		_video = nullptr;
+	} else if (process == _vk) {
+		_vk = nullptr;
+	} else if (process == _extract) {
+		_extract = nullptr;
+		if (_dovi) {
+			killProcess(_dovi);
+			deconstruct(_dovi);
+			_dovi = nullptr;
+		}
 	}
 
 	deconstruct(process);

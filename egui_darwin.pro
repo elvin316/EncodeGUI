@@ -2,13 +2,12 @@ QT += core widgets gui network
 TEMPLATE = app
 TARGET = EncodeGUI
 DESTDIR = ./x64/Release
-CONFIG += ./x64/Release
+CONFIG += release
 LIBS += -L"."
 DEPENDPATH += .
 INCLUDEPATH += ./include
 MOC_DIR += ./x64/Release
 OBJECTS_DIR += ./x64/Release
-RC_FILE = ./assets/EncodeGUI.rc
 ICON = ./assets/icon.icns
 HEADERS += ./include/args.hpp \
     ./include/checks.hpp \
@@ -24,6 +23,7 @@ HEADERS += ./include/args.hpp \
     ./include/processerrorregex.hpp \
     ./include/progressinforegex.hpp \
     ./include/videoinforegex.hpp \
+    ./include/preview.hpp \
     ./include/updater.hpp \
     ./include/vapoursynth.hpp \
     ./include/encodegui.hpp \
@@ -56,7 +56,7 @@ SOURCES += ./src/args/audioargs.cpp \
     ./src/checks/files.cpp \
     ./src/checks/process.cpp \
     ./src/io/audioinfo.cpp \
-    ./src/io/processError.cpp \
+    ./src/io/processerror.cpp \
     ./src/io/progressinfo.cpp \
     ./src/io/subtitleinfo.cpp \
     ./src/io/videoinfo.cpp \

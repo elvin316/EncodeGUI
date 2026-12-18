@@ -67,15 +67,21 @@ public:
 	void killProcess(QProcess *process);
 	void deconstruct(QProcess *process);
 
-	QProcess *_dovi, *_extract, *_video, *_encode, *_vs, *_vk;
+	QProcess *_dovi = nullptr;
+	QProcess *_extract = nullptr;
+	QProcess *_video = nullptr;
+	QProcess *_encode = nullptr;
+	QProcess *_vs = nullptr;
+	QProcess *_vk = nullptr;
 
-	int _currentJob;
+	int _currentJob = 0;
 };
 
 class FFLoader : public ProcessWorker {
 	Q_OBJECT;
 
 public:
+	~FFLoader();
 	void encode(QStringList args, QStringList vsArgs, QString ffmpeg, QString vsPipe, bool extracti);
 	void videoInfo(QStringList args, QString ffprobe);
 	void batchInfo(QStringList args, QString ffprobe);
@@ -88,8 +94,8 @@ public:
 	void gpu();
 	#endif
 
-	QElapsedTimer *_timer;
-	QTime *_pauseTime;
+	QElapsedTimer *_timer = nullptr;
+	QTime *_pauseTime = nullptr;
 
 private:
 	void connector(QProcess *process, ProcessType type);

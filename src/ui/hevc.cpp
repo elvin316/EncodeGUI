@@ -51,7 +51,7 @@ void EncodeGUI::profileGB265() {
 void EncodeGUI::profile265() {
     if (_ui->Profile265DD->currentIndex() == 0) {
         SET_DISABLED(_ui->BitDepth265DD);
-        _ui->BitDepth264DD->setCurrentIndex(0);
+        _ui->BitDepth265DD->setCurrentIndex(0);
         _ui->ColorSpace265DD->setCurrentIndex(0);
         SET_DISABLED(_ui->ColorSpace265DD);
     }

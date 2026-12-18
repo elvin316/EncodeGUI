@@ -125,7 +125,8 @@ void EncodeGUI::removeAudioClick() {
         _ui->AudioQueue->item(i, 0)->setTextAlignment(Qt::AlignCenter);
     }
 
-    delete(sender());
+    if (sender())
+        sender()->deleteLater();
 }
 
 void EncodeGUI::downmixCB() {

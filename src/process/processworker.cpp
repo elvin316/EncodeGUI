@@ -25,6 +25,9 @@ void ProcessWorker::newProcess(QProcess *process, QStringList arguments, QString
 }
 
 void ProcessWorker::pauseProcess(QProcess *process, bool pause) {
+	if (!process || process->state() != QProcess::Running)
+		return;
+
 	if (pause) {
 		#ifdef Q_OS_WINDOWS
 		DebugActiveProcess(process->processId());
@@ -44,13 +47,16 @@ void ProcessWorker::pauseProcess(QProcess *process, bool pause) {
 }
 
 void ProcessWorker::closeProcess(QProcess *process) {
-	process->close();
+	if (process)
+		process->close();
 }
 
 void ProcessWorker::killProcess(QProcess *process) {
-	process->kill();
+	if (process)
+		process->kill();
 }
 
 void ProcessWorker::deconstruct(QProcess *process) {
-	process->~QProcess();
+	if (process)
+		process->deleteLater();
 }

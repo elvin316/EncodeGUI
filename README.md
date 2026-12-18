@@ -28,7 +28,7 @@ Below is a list of key features in EnocdeGUI **that other competing software lac
 # RIFE Frame Interpolation (NCNN, CUDA, TensorRT)
 EncodeGUI supports three modes for RIFE video interpolation:
 - **NCNN / Vulkan**: Works out-of-the-box on Windows and macOS across NVIDIA, AMD, and Intel GPUs. Supports up to 74 models.
-- **CUDA (HolyWu `vs-rife`)**: PyTorch-based CUDA acceleration for NVIDIA GPUs supporting 36 models (`v4.0` through `v4.26`).
+- **CUDA (HolyWu `vs-rife`)**: PyTorch-based CUDA acceleration for NVIDIA GPUs supporting 36 models (`v4.0` through `v4.26.heavy`, including `v4.25`, `v4.25.lite`, and `v4.25.heavy`) with automatic on-demand download plus auto-detection of custom `flownet_v*.pkl` weights.
 - **TensorRT**: Hardware-optimized neural network compilation for NVIDIA RTX GPUs providing maximum interpolation speed.
 
 For detailed setup instructions, PyTorch/TensorRT packages installation, and model downloading, see the **[RIFE Setup Guide](docs/rife_setup_guide.md)**.
